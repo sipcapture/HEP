@@ -1,7 +1,7 @@
 # Chunk 0x0001 — IP protocol family
 
 This note clarifies [issue #6](https://github.com/sipcapture/HEP/issues/6) for implementers reading
-[HEP3 Network Protocol Specification REV_37](HEP3_Network_Protocol_Specification_REV_37.pdf).
+[HEP3 Network Protocol Specification REV_38](HEP3_Network_Protocol_Specification_REV_38.pdf).
 
 ## Values are POSIX address families, not IANA numbers
 

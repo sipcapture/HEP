@@ -1,7 +1,7 @@
 # HEP3 extended total packet length (> 65535 octets)
 
 Proposal referenced from [issue #9](https://github.com/sipcapture/HEP/issues/9). It extends
-[HEP3 Network Protocol Specification REV_37](HEP3_Network_Protocol_Specification_REV_37.pdf)
+[HEP3 Network Protocol Specification REV_38](HEP3_Network_Protocol_Specification_REV_38.pdf)
 without changing the `HEP3` (`0x48455033`) identifier.
 
 ## Problem
