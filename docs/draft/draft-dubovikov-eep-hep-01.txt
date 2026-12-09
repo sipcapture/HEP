@@ -76,16 +76,16 @@ Table of Contents
      3.2.  Chunk Types . . . . . . . . . . . . . . . . . . . . . . .   5
        3.2.1.  Generic Chunk Types . . . . . . . . . . . . . . . . .   5
        3.2.2.  Capture Protocol Types (0x000b) . . . . . . . . . . .   8
-       3.2.3.  Event Types (0x0028)  . . . . . . . . . . . . . . . .  10
-       3.2.4.  Vendor Chunk Types  . . . . . . . . . . . . . . . . .  10
-     3.3.  Use Cases . . . . . . . . . . . . . . . . . . . . . . . .  11
-   4.  Example EEP Packet  . . . . . . . . . . . . . . . . . . . . .  11
-   5.  Security Considerations . . . . . . . . . . . . . . . . . . .  12
-   6.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  12
-   7.  Acknowledgements  . . . . . . . . . . . . . . . . . . . . . .  13
-   8.  Changes from draft-dubovikov-eep-hep-00 . . . . . . . . . . .  13
-   9.  Normative References  . . . . . . . . . . . . . . . . . . . .  13
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  13
+       3.2.3.  Event Types (0x0028)  . . . . . . . . . . . . . . . .  11
+       3.2.4.  Vendor Chunk Types  . . . . . . . . . . . . . . . . .  11
+     3.3.  Use Cases . . . . . . . . . . . . . . . . . . . . . . . .  12
+   4.  Example EEP Packet  . . . . . . . . . . . . . . . . . . . . .  12
+   5.  Security Considerations . . . . . . . . . . . . . . . . . . .  13
+   6.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  13
+   7.  Acknowledgements  . . . . . . . . . . . . . . . . . . . . . .  14
+   8.  Changes from draft-dubovikov-eep-hep-00 . . . . . . . . . . .  14
+   9.  Normative References  . . . . . . . . . . . . . . . . . . . .  14
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  14
 
 1.  Introduction
 
@@ -367,6 +367,9 @@ Internet-Draft                  EEP / HEP                  December 2026
      | 0x003e        | uint32       | capture agent ID (full uint32  |
      |               |              | range)                         |
      +---------------+--------------+--------------------------------+
+     | 0x003f        | uint16       | extended capture protocol type |
+     |               |              | (Section 3.2.2)                |
+     +---------------+--------------+--------------------------------+
 
                                   Table 2
 
@@ -386,9 +389,6 @@ Internet-Draft                  EEP / HEP                  December 2026
 
 
 
-
-
-
 Dubovikov, et al.         Expires 12 June 2027                  [Page 7]
 
 Internet-Draft                  EEP / HEP                  December 2026
@@ -401,47 +401,47 @@ Internet-Draft                  EEP / HEP                  December 2026
    the wire; "JSON" means one UTF-8 JSON document per packet, about the
    message or stream described by the address, port and time chunks.
 
-   +======+=================================================+=========+
-   | ID   | Protocol Type                                   | Payload |
-   +======+=================================================+=========+
-   | 0x00 | reserved                                        |         |
-   +------+-------------------------------------------------+---------+
-   | 0x01 | SIP                                             | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x02 | XMPP                                            | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x03 | SDP                                             | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x04 | RTP                                             | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x05 | RTCP                                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x06 | MGCP                                            | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x07 | MEGACO (H.248)                                  | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x08 | M2UA (SS7/SIGTRAN)                              | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x09 | M3UA (SS7/SIGTRAN)                              | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x0a | IAX                                             | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x0b | H.322                                           | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x0c | H.321                                           | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x0d | M2PA                                            | raw     |
-   +------+-------------------------------------------------+---------+
-   | 0x22 | RTP MOS full report                             | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x23 | RTP MOS short report (MOS also in chunk 0x0020) | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x24 | RTCP MOS full report                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x25 | RTCP MOS short report                           | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x26 | SRTCP notice (encrypted RTCP, no quality        | JSON    |
-   |      | metrics)                                        |         |
+          +===========+===============================+=========+
+          | ID        | Protocol Type                 | Payload |
+          +===========+===============================+=========+
+          | 0x00      | reserved                      |         |
+          +-----------+-------------------------------+---------+
+          | 0x01      | SIP                           | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x02      | XMPP                          | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x03      | SDP                           | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x04      | RTP                           | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x05      | RTCP                          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x06      | MGCP                          | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x07      | MEGACO (H.248)                | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x08      | M2UA (SS7/SIGTRAN)            | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x09      | M3UA (SS7/SIGTRAN)            | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x0a      | IAX                           | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x0b      | H.322                         | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x0c      | H.321                         | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x0d      | M2PA                          | raw     |
+          +-----------+-------------------------------+---------+
+          | 0x22      | RTP MOS full report           | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x23      | RTP MOS short report (MOS     | JSON    |
+          |           | also in chunk 0x0020)         |         |
+          +-----------+-------------------------------+---------+
+          | 0x24      | RTCP MOS full report          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x25      | RTCP MOS short report         | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x26      | SRTCP notice (encrypted RTCP, | JSON    |
 
 
 
@@ -450,54 +450,54 @@ Dubovikov, et al.         Expires 12 June 2027                  [Page 8]
 Internet-Draft                  EEP / HEP                  December 2026
 
 
-   +------+-------------------------------------------------+---------+
-   | 0x29 | TLS handshake report                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x32 | SIP                                             | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x33 | reserved                                        |         |
-   +------+-------------------------------------------------+---------+
-   | 0x34 | event                                           | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x35 | DNS                                             | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x36 | ISUP (M3UA)                                     | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x37 | RTSP                                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x38 | DIAMETER                                        | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x39 | GSM MAP (TCAP: MAP, CAMEL/CAP)                  | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x3a | RTCP PION                                       |         |
-   +------+-------------------------------------------------+---------+
-   | 0x3b | reserved                                        |         |
-   +------+-------------------------------------------------+---------+
-   | 0x3c | CDR (call and registration transactions)        | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x3d | Verto                                           | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x47 | capture agent statistics                        | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x64 | log (logs, syslog, RTP event DTMF)              | JSON/   |
-   |      |                                                 | text    |
-   +------+-------------------------------------------------+---------+
-   | 0x65 | keyword spotting                                | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x66 | alarm / event (media alarms, call quality,      | JSON    |
-   |      | fraud)                                          |         |
-   +------+-------------------------------------------------+---------+
-   | 0x67 | key export (SRTP SDES keys, IPsec ESP SAs; see  | JSON    |
-   |      | Section 5)                                      |         |
-   +------+-------------------------------------------------+---------+
-   | 0x68 | 5G SBI (HTTP/2 between network functions)       | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x69 | GTPv2-C                                         | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x6a | PFCP                                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x6b | NGAP                                            | JSON    |
-   +------+-------------------------------------------------+---------+
+          |           | no quality metrics)           |         |
+          +-----------+-------------------------------+---------+
+          | 0x29      | TLS handshake report          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x32      | SIP                           | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x33      | reserved                      |         |
+          +-----------+-------------------------------+---------+
+          | 0x34      | event                         | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x35      | DNS                           | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x36      | ISUP (M3UA)                   | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x37      | RTSP                          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x38      | DIAMETER                      | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x39      | GSM MAP (TCAP: MAP, CAMEL/    | JSON    |
+          |           | CAP)                          |         |
+          +-----------+-------------------------------+---------+
+          | 0x3a      | RTCP PION                     |         |
+          +-----------+-------------------------------+---------+
+          | 0x3b      | reserved                      |         |
+          +-----------+-------------------------------+---------+
+          | 0x3c      | CDR (call and registration    | JSON    |
+          |           | transactions)                 |         |
+          +-----------+-------------------------------+---------+
+          | 0x3d      | Verto                         | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x47      | capture agent statistics      | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x64      | log (logs, syslog, RTP event  | JSON/   |
+          |           | DTMF)                         | text    |
+          +-----------+-------------------------------+---------+
+          | 0x65      | keyword spotting              | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x66      | alarm / event (media alarms,  | JSON    |
+          |           | call quality, fraud)          |         |
+          +-----------+-------------------------------+---------+
+          | 0x67      | key export (SRTP SDES keys,   | JSON    |
+          |           | IPsec ESP SAs; see Section 5) |         |
+          +-----------+-------------------------------+---------+
+          | 0x68      | 5G SBI (HTTP/2 between        | JSON    |
+          |           | network functions)            |         |
+          +-----------+-------------------------------+---------+
+          | 0x69      | GTPv2-C                       | JSON    |
+          +-----------+-------------------------------+---------+
 
 
 
@@ -506,24 +506,61 @@ Dubovikov, et al.         Expires 12 June 2027                  [Page 9]
 Internet-Draft                  EEP / HEP                  December 2026
 
 
-   | 0x6c | S1AP                                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x6d | GTPv1-C                                         | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x6e | RANAP                                           | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x6f | BSSAP (BSSMAP, DTAP)                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x70 | BICC                                            | JSON    |
-   +------+-------------------------------------------------+---------+
-   | 0x71 | MSRP (reserved, not in use yet)                 | JSON    |
-   +------+-------------------------------------------------+---------+
+          | 0x6a      | PFCP                          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x6b      | NGAP                          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x6c      | S1AP                          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x6d      | GTPv1-C                       | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x6e      | RANAP                         | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x6f      | BSSAP (BSSMAP, DTAP)          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x70      | BICC                          | JSON    |
+          +-----------+-------------------------------+---------+
+          | 0x71      | MSRP (reserved, not in use    | JSON    |
+          |           | yet)                          |         |
+          +-----------+-------------------------------+---------+
+          | 0x72-0xc7 | unassigned, assigned by the   |         |
+          |           | HEP project on request        |         |
+          +-----------+-------------------------------+---------+
+          | 0xc8-0xfe | private / experimental use,   |         |
+          |           | never assigned                |         |
+          +-----------+-------------------------------+---------+
+          | 0xff      | extended: the type is in      |         |
+          |           | chunk 0x003f                  |         |
+          +-----------+-------------------------------+---------+
 
-                                 Table 3
+                                  Table 3
 
-   Values not listed are unassigned.  A receiver that does not know a
-   value SHOULD keep the packet as received (keyed by the type number)
-   rather than drop it.
+   Values 0x72-0xc7 are assigned by the HEP project on request.  Values
+   0xc8-0xfe are for private and experimental use and are never
+   assigned, so different implementations may give them different
+   meanings.  A receiver that does not know a value SHOULD keep the
+   packet as received (keyed by the type number) rather than drop it.
+
+   Value 0xff means that the protocol type does not fit in a uint8.  The
+   sender then puts the protocol type into the generic chunk 0x003f
+   (uint16) and sets chunk 0x000b to 0xff.  Receivers that know chunk
+   0x003f MUST use its value instead of 0x000b; receivers that do not
+   see protocol type 0xff and keep the packet as received.  In chunk
+   0x003f, values 0-255 have the same meaning as in chunk 0x000b, values
+   256-65279 are assigned by the HEP project and values 65280-65535 are
+   for private use.  A sender MUST NOT send chunk 0x003f with a value
+   below 256 unless chunk 0x000b holds the same value.
+
+
+
+
+
+
+
+Dubovikov, et al.         Expires 12 June 2027                 [Page 10]
+
+Internet-Draft                  EEP / HEP                  December 2026
+
 
 3.2.3.  Event Types (0x0028)
 
@@ -557,7 +594,26 @@ Internet-Draft                  EEP / HEP                  December 2026
 
 
 
-Dubovikov, et al.         Expires 12 June 2027                 [Page 10]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Dubovikov, et al.         Expires 12 June 2027                 [Page 11]
 
 Internet-Draft                  EEP / HEP                  December 2026
 
@@ -613,7 +669,7 @@ Internet-Draft                  EEP / HEP                  December 2026
 
 
 
-Dubovikov, et al.         Expires 12 June 2027                 [Page 11]
+Dubovikov, et al.         Expires 12 June 2027                 [Page 12]
 
 Internet-Draft                  EEP / HEP                  December 2026
 
@@ -669,7 +725,7 @@ Internet-Draft                  EEP / HEP                  December 2026
 
 
 
-Dubovikov, et al.         Expires 12 June 2027                 [Page 12]
+Dubovikov, et al.         Expires 12 June 2027                 [Page 13]
 
 Internet-Draft                  EEP / HEP                  December 2026
 
@@ -699,6 +755,10 @@ Internet-Draft                  EEP / HEP                  December 2026
 
    *  Added event types (chunk 0x0028).
 
+   *  Capture protocol type ranges: 0x72-0xc7 assigned on request,
+      0xc8-0xfe private / experimental, 0xff extended type in the new
+      generic chunk 0x003f (uint16).
+
    *  Vendor IDs: 0x0007 is Yeti Switch and 0x0008 Genesys, as in the
       deployed specification (-00 listed nTop as 0x0007).
 
@@ -717,17 +777,19 @@ Internet-Draft                  EEP / HEP                  December 2026
 
 Authors' Addresses
 
+
+
+
+
+Dubovikov, et al.         Expires 12 June 2027                 [Page 14]
+
+Internet-Draft                  EEP / HEP                  December 2026
+
+
    Alexandr Dubovikov
    QSC AG
    Germany
    Email: alexandr.dubovikov@gmail.com
-
-
-
-
-Dubovikov, et al.         Expires 12 June 2027                 [Page 13]
-
-Internet-Draft                  EEP / HEP                  December 2026
 
 
    Roland Haenel
@@ -775,10 +837,4 @@ Internet-Draft                  EEP / HEP                  December 2026
 
 
 
-
-
-
-
-
-
-Dubovikov, et al.         Expires 12 June 2027                 [Page 14]
+Dubovikov, et al.         Expires 12 June 2027                 [Page 15]

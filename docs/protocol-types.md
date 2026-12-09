@@ -74,7 +74,24 @@ sent yet.
 | 111 | 0x6f | BSSAP | JSON | assigned | A interface: BSSMAP and DTAP over SCCP (SSN 254) or SUA. |
 | 112 | 0x70 | BICC | JSON | assigned | Q.1902 over MTP3 SI 13; ISUP-like document, 0x0011 as for ISUP (32-bit CIC). |
 | 113 | 0x71 | MSRP | JSON | planned | RFC 4975 messages; not sent yet. |
-| 114–255 | 0x72–0xff | — | | unassigned | Ask on the issue tracker before using a new value. |
+| 114–199 | 0x72–0xc7 | — | | unassigned | Assigned by the HEP project on request (issue tracker). |
+| 200–254 | 0xc8–0xfe | private / experimental | | private | Never assigned; meaning is local to an implementation. |
+| 255 | 0xff | extended | | reserved | The protocol type is in generic chunk 0x003f (uint16), see below. |
+
+## Extended protocol type (chunk 0x003f)
+
+Chunk 0x000b is a uint8 and 47 of its values are taken. When a type does not
+fit, the sender sets 0x000b to **0xff** and puts the type into generic chunk
+**0x003f** (uint16, network byte order):
+
+- 0–255: same meaning as in 0x000b (a sender MUST NOT use them in 0x003f unless
+  0x000b holds the same value);
+- 256–65279: assigned by the HEP project;
+- 65280–65535: private use.
+
+Receivers that know 0x003f MUST use it instead of 0x000b. Older receivers see
+protocol type 0xff, an unknown type, and keep the packet as received. This
+mirrors the capture agent ID pair 0x000c / 0x003e.
 
 ## Rules for JSON types
 

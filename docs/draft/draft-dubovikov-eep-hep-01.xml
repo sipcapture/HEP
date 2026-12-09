@@ -111,6 +111,7 @@ source --> encapsulator -----> decapsulator --> collector --> database
 <tr><td>0x0028</td><td>uint16</td><td>event type (Section 3.2.3)</td></tr>
 <tr><td>0x0029</td><td>octet-string</td><td>group ID</td></tr>
 <tr><td>0x003e</td><td>uint32</td><td>capture agent ID (full uint32 range)</td></tr>
+<tr><td>0x003f</td><td>uint16</td><td>extended capture protocol type (Section 3.2.2)</td></tr>
 </tbody></table>
 <t>Capture agent ID: many senders put a uint16 agent ID in network byte order into the first two octets of the four-octet payload of chunk 0x000c, with the last two octets zero. When chunk 0x003e is absent, receivers MUST decode chunk 0x000c that way. Senders SHOULD send chunk 0x003e (uint32) and MAY keep sending chunk 0x000c for older receivers; when both are present, 0x003e wins.</t>
 <t>Correlation ID (0x0011): a key that ties the packet to a call or session, typically the SIP Call-ID; for the signalling types of <xref target="ptypes"/> it is the session key of that protocol.</t>
@@ -165,8 +166,12 @@ source --> encapsulator -----> decapsulator --> collector --> database
 <tr><td>0x6f</td><td>BSSAP (BSSMAP, DTAP)</td><td>JSON</td></tr>
 <tr><td>0x70</td><td>BICC</td><td>JSON</td></tr>
 <tr><td>0x71</td><td>MSRP (reserved, not in use yet)</td><td>JSON</td></tr>
+<tr><td>0x72-0xc7</td><td>unassigned, assigned by the HEP project on request</td><td></td></tr>
+<tr><td>0xc8-0xfe</td><td>private / experimental use, never assigned</td><td></td></tr>
+<tr><td>0xff</td><td>extended: the type is in chunk 0x003f</td><td></td></tr>
 </tbody></table>
-<t>Values not listed are unassigned. A receiver that does not know a value SHOULD keep the packet as received (keyed by the type number) rather than drop it.</t>
+<t>Values 0x72-0xc7 are assigned by the HEP project on request. Values 0xc8-0xfe are for private and experimental use and are never assigned, so different implementations may give them different meanings. A receiver that does not know a value SHOULD keep the packet as received (keyed by the type number) rather than drop it.</t>
+<t>Value 0xff means that the protocol type does not fit in a uint8. The sender then puts the protocol type into the generic chunk 0x003f (uint16) and sets chunk 0x000b to 0xff. Receivers that know chunk 0x003f MUST use its value instead of 0x000b; receivers that do not see protocol type 0xff and keep the packet as received. In chunk 0x003f, values 0-255 have the same meaning as in chunk 0x000b, values 256-65279 are assigned by the HEP project and values 65280-65535 are for private use. A sender MUST NOT send chunk 0x003f with a value below 256 unless chunk 0x000b holds the same value.</t>
 </section>
 <section anchor="events"><name>Event Types (0x0028)</name>
 <table><thead><tr><th>Event Type</th><th>Event Name</th></tr></thead><tbody>
@@ -242,6 +247,7 @@ source --> encapsulator -----> decapsulator --> collector --> database
 <li>Capture protocol types: replaced by the deployed registry (0x08-0x0f differ from -00); added the JSON report and signalling types 0x22-0x71.</li>
 <li>Removed the E1/T1 protocol types table of chunk 0x0011 (that chunk is the correlation ID).</li>
 <li>Added event types (chunk 0x0028).</li>
+<li>Capture protocol type ranges: 0x72-0xc7 assigned on request, 0xc8-0xfe private / experimental, 0xff extended type in the new generic chunk 0x003f (uint16).</li>
 <li>Vendor IDs: 0x0007 is Yeti Switch and 0x0008 Genesys, as in the deployed specification (-00 listed nTop as 0x0007).</li>
 <li>Added requirements language, security considerations and references; fixed the example packet.</li>
 </ul>
