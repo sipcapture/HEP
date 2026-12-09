@@ -88,3 +88,17 @@ sent yet.
   `SRC_IP`/`SRC_PORT`/`DST_IP`/`DST_PORT`.
 - Type 103 MUST only be sent over an encrypted transport (TLS) to a collector that
   is meant to hold keys.
+
+# Chunk 0x0028 — event type values
+
+Chunk **0x0028** (uint16) marks a packet that belongs to a call the collector must
+keep. It is set on the SIP INVITE that starts the call.
+
+| Value | Event | Notes |
+|------:|-------|-------|
+| 0 | none | Same as an absent chunk. |
+| 1 | Recording | The call is recorded (for example by a recording rule). |
+| 2 | Recording LI | The call matched a lawful interception target. |
+
+Collectors SHOULD treat 1 and 2 alike for keeping the call. Some older agents send
+1 for interception too, so a collector MUST NOT assume that 1 means "not LI".
