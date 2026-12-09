@@ -12,7 +12,7 @@ chunks)_ within a new IP datagram transmitted over UDP/TCP/SCTP connections for 
 or intended for “tunneling” of IP datagrams over network segments, and best serves as vector for passive duplication of packets intended for remote or centralized collection and long term storage and analysis.
 
 ### Documents:
-* [HEP3 specification REV_38 (PDF)](docs/HEP3_Network_Protocol_Specification_REV_38.pdf), source [ODT](docs/HEP3_Network_Protocol_Specification_REV_38.odt)
+* [HEP3 specification REV_38 (PDF)](docs/HEP3_Network_Protocol_Specification_REV_38.pdf)
 * [Internet-Draft draft-dubovikov-eep-hep-01 (PDF)](docs/draft-dubovikov-eep-hep-01.pdf), [text](docs/draft/draft-dubovikov-eep-hep-01.txt), source [xml2rfc XML](docs/draft/draft-dubovikov-eep-hep-01.xml)
 * [Capture protocol types, chunk 0x000b (registry)](docs/protocol-types.md)
 * [Chunk 0x0001: IP protocol family](docs/chunk-0x0001-ip-protocol-family.md)
