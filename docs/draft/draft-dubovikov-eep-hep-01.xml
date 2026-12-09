@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" version="3" category="info"
+     docName="draft-dubovikov-eep-hep-01" ipr="trust200902" submissionType="independent"
+     xml:lang="en">
+<front>
+<title abbrev="EEP / HEP">The Extensible Encapsulation Protocol (EEP / HEP)</title>
+<seriesInfo name="Internet-Draft" value="draft-dubovikov-eep-hep-01"/>
+<author fullname="Alexandr Dubovikov" initials="A." surname="Dubovikov"><organization>QSC AG</organization><address><postal><country>Germany</country></postal><email>alexandr.dubovikov@gmail.com</email></address></author>
+<author fullname="Roland Haenel" initials="R." surname="Haenel"><organization>QSC AG</organization><address><postal><country>Germany</country></postal><email>roland@haenel.me</email></address></author>
+<author fullname="Lorenzo Mangani" initials="L." surname="Mangani"><organization>QXIP</organization><address><postal><country>Netherlands</country></postal><email>lorenzo.mangani@gmail.com</email></address></author>
+<date year="2026" month="December" day="9"/>
+<abstract><t>This document specifies the Extensible Encapsulation Protocol ("EEP", also known as the Homer Encapsulation Protocol version 3, "HEP3"), which provides a method to duplicate an IP datagram to a collector by encapsulating the original datagram and its relative header properties (as payload, in form of concatenated chunks) within a new IP datagram transmitted over UDP/TCP/SCTP connections for remote collection. Encapsulation allows for the original content to be transmitted without altering the original IP datagram and header contents and provides flexible allocation of additional chunks containing additional arbitrary data.</t></abstract>
+</front>
+<middle>
+<section><name>Introduction</name>
+<t>This document specifies a method by which an IP datagram and its headers may be encapsulated and carried within a new IP datagram, as payload composed of concatenated chunks containing the generic header values (e.g., IP protocol, source IP address) from the original datagram (<xref target="generic"/>), the original packet payload and any optional vendor chunks definable by future protocol implementors (<xref target="vendor"/>). Once the encapsulated datagram reaches its destination, it is decapsulated, releasing the chunk types defined in this document and containing the original datagram payload and header values, which are ultimately delivered to a collector and its database layer.</t>
+<t>The encapsulation method described in this document is NOT designed or intended for "tunneling" of IP datagrams over network segments, and best serves as vector for passive duplication of packets intended for remote or centralized collection and long term storage and analysis.</t>
+<t>A generic representation of the encapsulation/decapsulation flow is:</t>
+<artwork><![CDATA[
+source --> encapsulator -----> decapsulator --> collector --> database
+]]></artwork>
+<t>Besides captured datagrams, the same framing carries reports that a capture agent computes from the traffic (for example RTP/RTCP quality reports or decoded signalling as JSON documents); <xref target="ptypes"/> lists them.</t>
+<section><name>Requirements Language</name>
+<t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
+</section>
+</section>
+<section><name>Motivation</name>
+<t>The Extensible Encapsulation Protocol was designed to provide an efficient, extensible and low-level framework to accurately duplicate passively obtained IP datagrams for remote collection over UDP/TCP/SCTP connections, where full retention of original datagram headers and payload MUST be provided to the collector without alterations. The definition includes both generic (internal) and vendor-specific (custom defined) chunk types providing ground for implementors to extend the spectrum of the deliverable data alongside the encapsulated IP datagram.</t>
+</section>
+<section><name>EEP Encapsulation</name>
+<section><name>General Protocol Structure</name>
+<t>EEP transmits packets over UDP/TCP/SCTP connections. Each packet starts with the header, followed by the payload composed of concatenated chunks described and specified in the following sections.</t>
+<section><name>Header</name>
+<artwork><![CDATA[
++-------+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+| Octet |0 |1 |2 |3 |4 |5 |6 |7 |8 |9 |10|11|12|13|14|15|
++-------+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+| 0-15  | ID 0x48455033 |total|       payload           |
+|       |    ("HEP3")   |len. |                         |
++-------+---------------+-----+-------------------------+
+| 16-31 |            ...payload (continued)...          |
++-------+-----------------------------------------------+
+]]></artwork>
+<t>The header consists of a 4-octet protocol identifier with the fixed value 0x48455033 (ASCII "HEP3") and a two-octet length value (network byte order). The length value specifies the total packet length including the protocol identifier, the length field itself and the payload. It has a possible range of values between 6 and 65535.</t>
+<t>Revision -00 of this document named the identifier 0x45455031 (ASCII "EEP1"). Deployed implementations send "HEP3"; receivers MAY also accept "EEP1".</t>
+<t>Over stream transports (TCP, TLS, SCTP) packets are sent back to back; the length field delimits them.</t>
+</section>
+<section><name>Chunk Structure and Payload Types</name>
+<t>After the header, the payload is structured in form of concatenated chunks. Each chunk has the following structure (octet offset relative to the start of the chunk):</t>
+<artwork><![CDATA[
++------+-----+-----+-----+-----+-----+-----+-----------+
+|Octet | 0 1 | 2 3 | 4 5 |  6 ...                      |
++------+-----+-----+-----+-----------------------------+
+| 0-15 |vendor|type|chunk| chunk payload               |
+|      | ID  | ID  |len. | (variable length)           |
++------+-----+-----+-----+-----------------------------+
+]]></artwork>
+<t>The chunk type is identified by a two-octet vendor ID and a two-octet type ID (both in network byte order). The vendor ID allows for grouping of chunk types for specific vendors (e.g., a vendor can receive a vendor ID and then define chunk types on its own). The chunk length field (network byte order) specifies the total length of the chunk, including the vendor ID, type ID, length and payload fields.</t>
+<t>In combination, the vendor and type ID fields and the length field allow an EEP implementation to skip unknown chunks and continue processing of an EEP packet. Receivers MUST skip chunks they do not know.</t>
+<t>The chunk payload depends on the type of the chunk and is defined in the following sections, or, for vendor specific chunks, by the vendor which maintains the chunk vendor ID. The following payload types are defined:</t>
+<table><thead><tr><th>Payload Type</th><th>Description</th></tr></thead><tbody>
+<tr><td>octet-string</td><td>arbitrary octet string ("byte array")</td></tr>
+<tr><td>utf8-string</td><td>UTF-8 encoded character sequence</td></tr>
+<tr><td>uint8</td><td>8 bit unsigned integer number</td></tr>
+<tr><td>uint16</td><td>16 bit unsigned integer number (network byte order)</td></tr>
+<tr><td>uint32</td><td>32 bit unsigned integer number (network byte order)</td></tr>
+<tr><td>uint64</td><td>64 bit unsigned integer number (network byte order)</td></tr>
+<tr><td>inet4-addr</td><td>4 octet IPv4 address, most significant octet first</td></tr>
+<tr><td>inet6-addr</td><td>16 octet IPv6 address, most significant octet first</td></tr>
+</tbody></table>
+</section>
+</section>
+<section><name>Chunk Types</name>
+<t>The fields of the original datagram are set and concatenated as chunks. The defined chunk types are described in the following sections.</t>
+<section anchor="generic"><name>Generic Chunk Types</name>
+<t>Chunk types with chunk vendor ID 0x0000 are called generic chunk types. The following generic chunk types are defined:</t>
+<table><thead><tr><th>Type ID</th><th>Payload Type</th><th>Description</th></tr></thead><tbody>
+<tr><td>0x0001</td><td>uint8</td><td>IP protocol family (POSIX AF_* value: 2 = IPv4, 10 = IPv6)</td></tr>
+<tr><td>0x0002</td><td>uint8</td><td>IP protocol ID</td></tr>
+<tr><td>0x0003</td><td>inet4-addr</td><td>IPv4 source address</td></tr>
+<tr><td>0x0004</td><td>inet4-addr</td><td>IPv4 destination address</td></tr>
+<tr><td>0x0005</td><td>inet6-addr</td><td>IPv6 source address</td></tr>
+<tr><td>0x0006</td><td>inet6-addr</td><td>IPv6 destination address</td></tr>
+<tr><td>0x0007</td><td>uint16</td><td>protocol source port (UDP, TCP, SCTP)</td></tr>
+<tr><td>0x0008</td><td>uint16</td><td>protocol destination port (UDP, TCP, SCTP)</td></tr>
+<tr><td>0x0009</td><td>uint32</td><td>timestamp, seconds since 01/01/1970 (epoch)</td></tr>
+<tr><td>0x000a</td><td>uint32</td><td>timestamp microseconds offset (added to timestamp)</td></tr>
+<tr><td>0x000b</td><td>uint8</td><td>capture protocol type (Section 3.2.2)</td></tr>
+<tr><td>0x000c</td><td>uint32</td><td>capture agent ID (legacy, see Section 3.2.1)</td></tr>
+<tr><td>0x000d</td><td>uint16</td><td>keep alive timer (sec)</td></tr>
+<tr><td>0x000e</td><td>octet-string</td><td>authentication key (plain text / TLS connection)</td></tr>
+<tr><td>0x000f</td><td>octet-string</td><td>captured packet payload</td></tr>
+<tr><td>0x0010</td><td>octet-string</td><td>captured compressed payload (gzip/inflate)</td></tr>
+<tr><td>0x0011</td><td>octet-string</td><td>correlation ID</td></tr>
+<tr><td>0x0012</td><td>uint16</td><td>VLAN ID</td></tr>
+<tr><td>0x0013</td><td>octet-string</td><td>capture agent name ("node1", "node2", ...)</td></tr>
+<tr><td>0x0014</td><td>uint64</td><td>source MAC</td></tr>
+<tr><td>0x0015</td><td>uint64</td><td>destination MAC</td></tr>
+<tr><td>0x0016</td><td>uint16</td><td>Ethernet type</td></tr>
+<tr><td>0x0017</td><td>uint8</td><td>TCP flags [SYN, PUSH, ...]</td></tr>
+<tr><td>0x0018</td><td>uint8</td><td>IP TOS</td></tr>
+<tr><td>0x0019-0x001f</td><td></td><td>reserved</td></tr>
+<tr><td>0x0020</td><td>uint16</td><td>MOS value</td></tr>
+<tr><td>0x0021</td><td>uint16</td><td>R-Factor</td></tr>
+<tr><td>0x0022</td><td>octet-string</td><td>GEO location</td></tr>
+<tr><td>0x0023</td><td>uint32</td><td>jitter</td></tr>
+<tr><td>0x0024</td><td>octet-string</td><td>transaction type [call, registration]</td></tr>
+<tr><td>0x0025</td><td>octet-string</td><td>payload JSON keys</td></tr>
+<tr><td>0x0026</td><td>octet-string</td><td>tags' values</td></tr>
+<tr><td>0x0027</td><td>uint16</td><td>type of tag</td></tr>
+<tr><td>0x0028</td><td>uint16</td><td>event type (Section 3.2.3)</td></tr>
+<tr><td>0x0029</td><td>octet-string</td><td>group ID</td></tr>
+<tr><td>0x003e</td><td>uint32</td><td>capture agent ID (full uint32 range)</td></tr>
+</tbody></table>
+<t>Capture agent ID: many senders put a uint16 agent ID in network byte order into the first two octets of the four-octet payload of chunk 0x000c, with the last two octets zero. When chunk 0x003e is absent, receivers MUST decode chunk 0x000c that way. Senders SHOULD send chunk 0x003e (uint32) and MAY keep sending chunk 0x000c for older receivers; when both are present, 0x003e wins.</t>
+<t>Correlation ID (0x0011): a key that ties the packet to a call or session, typically the SIP Call-ID; for the signalling types of <xref target="ptypes"/> it is the session key of that protocol.</t>
+</section>
+<section anchor="ptypes"><name>Capture Protocol Types (0x000b)</name>
+<t>The value of chunk 0x000b tells the receiver what the payload (chunk 0x000f or 0x0010) holds. "raw" means the captured message as seen on the wire; "JSON" means one UTF-8 JSON document per packet, about the message or stream described by the address, port and time chunks.</t>
+<table><thead><tr><th>ID</th><th>Protocol Type</th><th>Payload</th></tr></thead><tbody>
+<tr><td>0x00</td><td>reserved</td><td></td></tr>
+<tr><td>0x01</td><td>SIP</td><td>raw</td></tr>
+<tr><td>0x02</td><td>XMPP</td><td>raw</td></tr>
+<tr><td>0x03</td><td>SDP</td><td>raw</td></tr>
+<tr><td>0x04</td><td>RTP</td><td>raw</td></tr>
+<tr><td>0x05</td><td>RTCP</td><td>JSON</td></tr>
+<tr><td>0x06</td><td>MGCP</td><td>raw</td></tr>
+<tr><td>0x07</td><td>MEGACO (H.248)</td><td>raw</td></tr>
+<tr><td>0x08</td><td>M2UA (SS7/SIGTRAN)</td><td>raw</td></tr>
+<tr><td>0x09</td><td>M3UA (SS7/SIGTRAN)</td><td>raw</td></tr>
+<tr><td>0x0a</td><td>IAX</td><td>raw</td></tr>
+<tr><td>0x0b</td><td>H.322</td><td>raw</td></tr>
+<tr><td>0x0c</td><td>H.321</td><td>raw</td></tr>
+<tr><td>0x0d</td><td>M2PA</td><td>raw</td></tr>
+<tr><td>0x22</td><td>RTP MOS full report</td><td>JSON</td></tr>
+<tr><td>0x23</td><td>RTP MOS short report (MOS also in chunk 0x0020)</td><td>JSON</td></tr>
+<tr><td>0x24</td><td>RTCP MOS full report</td><td>JSON</td></tr>
+<tr><td>0x25</td><td>RTCP MOS short report</td><td>JSON</td></tr>
+<tr><td>0x26</td><td>SRTCP notice (encrypted RTCP, no quality metrics)</td><td>JSON</td></tr>
+<tr><td>0x29</td><td>TLS handshake report</td><td>JSON</td></tr>
+<tr><td>0x32</td><td>SIP</td><td>JSON</td></tr>
+<tr><td>0x33</td><td>reserved</td><td></td></tr>
+<tr><td>0x34</td><td>event</td><td>JSON</td></tr>
+<tr><td>0x35</td><td>DNS</td><td>JSON</td></tr>
+<tr><td>0x36</td><td>ISUP (M3UA)</td><td>JSON</td></tr>
+<tr><td>0x37</td><td>RTSP</td><td>JSON</td></tr>
+<tr><td>0x38</td><td>DIAMETER</td><td>JSON</td></tr>
+<tr><td>0x39</td><td>GSM MAP (TCAP: MAP, CAMEL/CAP)</td><td>JSON</td></tr>
+<tr><td>0x3a</td><td>RTCP PION</td><td></td></tr>
+<tr><td>0x3b</td><td>reserved</td><td></td></tr>
+<tr><td>0x3c</td><td>CDR (call and registration transactions)</td><td>JSON</td></tr>
+<tr><td>0x3d</td><td>Verto</td><td>JSON</td></tr>
+<tr><td>0x47</td><td>capture agent statistics</td><td>JSON</td></tr>
+<tr><td>0x64</td><td>log (logs, syslog, RTP event DTMF)</td><td>JSON/text</td></tr>
+<tr><td>0x65</td><td>keyword spotting</td><td>JSON</td></tr>
+<tr><td>0x66</td><td>alarm / event (media alarms, call quality, fraud)</td><td>JSON</td></tr>
+<tr><td>0x67</td><td>key export (SRTP SDES keys, IPsec ESP SAs; see Section 5)</td><td>JSON</td></tr>
+<tr><td>0x68</td><td>5G SBI (HTTP/2 between network functions)</td><td>JSON</td></tr>
+<tr><td>0x69</td><td>GTPv2-C</td><td>JSON</td></tr>
+<tr><td>0x6a</td><td>PFCP</td><td>JSON</td></tr>
+<tr><td>0x6b</td><td>NGAP</td><td>JSON</td></tr>
+<tr><td>0x6c</td><td>S1AP</td><td>JSON</td></tr>
+<tr><td>0x6d</td><td>GTPv1-C</td><td>JSON</td></tr>
+<tr><td>0x6e</td><td>RANAP</td><td>JSON</td></tr>
+<tr><td>0x6f</td><td>BSSAP (BSSMAP, DTAP)</td><td>JSON</td></tr>
+<tr><td>0x70</td><td>BICC</td><td>JSON</td></tr>
+<tr><td>0x71</td><td>MSRP (reserved, not in use yet)</td><td>JSON</td></tr>
+</tbody></table>
+<t>Values not listed are unassigned. A receiver that does not know a value SHOULD keep the packet as received (keyed by the type number) rather than drop it.</t>
+</section>
+<section anchor="events"><name>Event Types (0x0028)</name>
+<table><thead><tr><th>Event Type</th><th>Event Name</th></tr></thead><tbody>
+<tr><td>0x0000</td><td>reserved / none</td></tr>
+<tr><td>0x0001</td><td>recording</td></tr>
+<tr><td>0x0002</td><td>recording LI (lawful interception)</td></tr>
+</tbody></table>
+<t>Senders set the event type on the SIP INVITEs of a call that is to be kept: 0x0002 when the call matched a lawful interception target, 0x0001 otherwise. Older senders use 0x0001 for interception too; receivers SHOULD treat 0x0001 and 0x0002 alike when deciding to keep a call and MUST NOT read 0x0001 as "not LI".</t>
+</section>
+<section anchor="vendor"><name>Vendor Chunk Types</name>
+<t>The vendor ID allows for grouping of chunk types. Definition of chunk types is up to the implementor which maintains the specific vendor ID; however the assignment of vendor IDs is specified in this document. The following vendor IDs are assigned:</t>
+<table><thead><tr><th>Vendor ID</th><th>Assignment</th></tr></thead><tbody>
+<tr><td>0x0000</td><td>generic chunk types</td></tr>
+<tr><td>0x0001</td><td>FreeSWITCH (www.freeswitch.org)</td></tr>
+<tr><td>0x0002</td><td>Kamailio/SER (www.kamailio.org)</td></tr>
+<tr><td>0x0003</td><td>OpenSIPS (www.opensips.org)</td></tr>
+<tr><td>0x0004</td><td>Asterisk (www.asterisk.org)</td></tr>
+<tr><td>0x0005</td><td>Homer Project (www.sipcapture.org)</td></tr>
+<tr><td>0x0006</td><td>SipXecs (www.sipfoundry.org)</td></tr>
+<tr><td>0x0007</td><td>Yeti Switch (yeti-switch.org)</td></tr>
+<tr><td>0x0008</td><td>Genesys (www.genesys.com)</td></tr>
+</tbody></table>
+</section>
+</section>
+<section><name>Use Cases</name>
+<t>Current implementations of the EEP encapsulation protocol are in the following general categories:</t>
+<ul>
+<li>VoIP monitoring and signalling troubleshooting</li>
+<li>QoS monitoring, R-Factor/MOS reports from QoS aware equipment</li>
+<li>Lawful interception, RTP session duplication and recording</li>
+<li>Softswitch session internals (using vendor chunks)</li>
+<li>Mobile core signalling (EPC and 5GC control plane) as decoded JSON documents</li>
+</ul>
+</section>
+</section>
+<section><name>Example EEP Packet</name>
+<t>The following packet is decoded as an example of a valid EEP encapsulated packet (hexadecimal octet encoding). The SIP packet payload was shortened to facilitate reading of this example.</t>
+<artwork><![CDATA[
+48 45 50 33                    ; HEP3 ID
+00 71                          ; total length = 113 octets
+00 00 00 01 00 07 02           ; protocol family = 2 (IPv4)
+00 00 00 02 00 07 11           ; protocol ID = 17 (UDP)
+00 00 00 03 00 0a d4 ca 00 01  ; IPv4 src address = 212.202.0.1
+00 00 00 04 00 0a 52 74 00 d3  ; IPv4 dst address = 82.116.0.211
+00 00 00 07 00 08 2e ea        ; source port = 12010
+00 00 00 08 00 08 13 c4        ; destination port = 5060
+00 00 00 09 00 0a 4e 49 82 cb  ; seconds timestamp 1313440459
+                               ;   = Mon Aug 15 22:34:19 2011
+00 00 00 0a 00 0a 00 01 d4 c0  ; microseconds timestamp offset
+                               ;   120000 = 0.12 seconds
+00 00 00 0b 00 07 01           ; 01 - SIP
+00 00 00 0c 00 0a 00 00 00 e4  ; capture ID (228)
+00 00 00 0f 00 14 49 4e 56 49  ; SIP payload "INVITE sip:bob"
+54 45 20 73 69 70 3a 62 6f 62  ;   (shortened)
+]]></artwork>
+</section>
+<section anchor="security"><name>Security Considerations</name>
+<t>EEP carries copies of captured traffic, which usually holds personal data (phone numbers, IP addresses, message content). EEP itself provides neither confidentiality nor integrity. Senders SHOULD use TLS (or an equivalent secured transport) when packets cross networks that are not trusted.</t>
+<t>The authentication key chunk (0x000e) is sent in clear text unless the transport is encrypted; it only identifies a sender to a collector and MUST NOT be relied on over plain UDP or TCP across untrusted networks.</t>
+<t>Capture protocol type 0x67 (key export) carries media encryption keys. Whoever receives it can decrypt the media it refers to. Senders MUST only send it over an encrypted transport to a collector configured to hold such keys; collectors MUST NOT log it or store it together with ordinary captured data.</t>
+<t>Receivers MUST check each chunk length against the remaining packet length and drop malformed packets.</t>
+</section>
+<section><name>IANA Considerations</name>
+<t>This document has no actions for IANA. The chunk type, capture protocol type and vendor ID values are maintained by the HEP project (https://github.com/heplabs/hep).</t>
+</section>
+<section><name>Acknowledgements</name>
+<t>Parts of this document were taken or interpolated from portions of the Homer Encapsulation Protocol (HEP) specification authored by Alexandr Dubovikov and Roland Haenel.</t>
+</section>
+<section><name>Changes from draft-dubovikov-eep-hep-00</name>
+<ul>
+<li>Aligned with the HEP3 protocol as deployed (HEP3 Network Protocol Specification rev. 38): header identifier "HEP3" (0x48455033), "EEP1" accepted as an alternative.</li>
+<li>Generic chunk types: 0x0010 is the compressed payload and 0x0011 the correlation ID (in -00: correlation ID and SS7 protocol type); added 0x0012-0x0029 and 0x003e; uint64 payload type.</li>
+<li>Capture protocol types: replaced by the deployed registry (0x08-0x0f differ from -00); added the JSON report and signalling types 0x22-0x71.</li>
+<li>Removed the E1/T1 protocol types table of chunk 0x0011 (that chunk is the correlation ID).</li>
+<li>Added event types (chunk 0x0028).</li>
+<li>Vendor IDs: 0x0007 is Yeti Switch and 0x0008 Genesys, as in the deployed specification (-00 listed nTop as 0x0007).</li>
+<li>Added requirements language, security considerations and references; fixed the example packet.</li>
+</ul>
+</section>
+</middle>
+<back>
+<references><name>Normative References</name>
+<reference anchor="RFC2119" target="https://www.rfc-editor.org/info/rfc2119"><front><title>Key words for use in RFCs to Indicate Requirement Levels</title><author initials="S." surname="Bradner" fullname="S. Bradner"/><date year="1997" month="March"/></front><seriesInfo name="BCP" value="14"/><seriesInfo name="RFC" value="2119"/></reference>
+<reference anchor="RFC8174" target="https://www.rfc-editor.org/info/rfc8174"><front><title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title><author initials="B." surname="Leiba" fullname="B. Leiba"/><date year="2017" month="May"/></front><seriesInfo name="BCP" value="14"/><seriesInfo name="RFC" value="8174"/></reference>
+</references>
+</back>
+</rfc>
