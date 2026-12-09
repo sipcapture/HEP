@@ -11,6 +11,13 @@ The Extensible Encapsulation protocol _(“EEP”)_ provides a method to duplica
 chunks)_ within a new IP datagram transmitted over UDP/TCP/SCTP connections for remote collection. Encapsulation allows for the original content to be transmitted without altering the original IP datagram and header contents and provides flexible allocation of additional chunks containing additional arbitrary data. The method is NOT designed
 or intended for “tunneling” of IP datagrams over network segments, and best serves as vector for passive duplication of packets intended for remote or centralized collection and long term storage and analysis.
 
+### Documents:
+* [HEP3 specification REV_37 (PDF)](docs/HEP3_Network_Protocol_Specification_REV_37.pdf)
+* [Capture protocol types, chunk 0x000b (registry)](docs/protocol-types.md)
+* [Chunk 0x0001: IP protocol family](docs/chunk-0x0001-ip-protocol-family.md)
+* [Chunk 0x000c / 0x003e: capture agent ID](docs/chunk-0x000c-capture-agent-id.md)
+* [HEP3 frames over 65535 octets](docs/HEP3-extended-packet-length.md)
+
 ### History:
 The protocol was originally designed by Alexandr Dubovikov and Roland Hänel for the [HOMER](http://github.com/sipcapture/homer) [SIPCAPTURE](http://github.com/sipcapture) project and is currently at its third generation _(HEPv3)_ 
 
